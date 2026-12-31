@@ -100,7 +100,8 @@ class CreateSwapPartitionTask(BaseTask):
                     if self.device in line:
                         fstab_ok = True
                     elif 'UUID=' in parts[0]:
-                        uuid_val = parts[0].split('=')[1]
+                        # fstab permits quoted values: UUID="abc" is equivalent to UUID=abc
+                        uuid_val = parts[0].split('=', 1)[1].strip('"\'')
                         blkid = execute_safe(['blkid', '-U', uuid_val])
                         if blkid.success and self.device in blkid.stdout:
                             fstab_ok = True
