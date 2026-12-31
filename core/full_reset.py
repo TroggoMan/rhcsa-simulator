@@ -10,7 +10,8 @@ files, practice users, scheduled jobs, autofs maps, tuned changes, NFS exports
 Deliberately PRESERVED (never touched here):
   * the rhcsa-simulator itself (its repo directory and data)
   * GitHub/SSH connectivity: ~/.config/gh, ~/.ssh, git config, and the
-    subscription-manager RHEL system repos (rhel-*, redhat-*, redhat.repo)
+    subscription-manager RHEL system repos (rhel-*, redhat-*, redhat.repo,
+    rocky*.repo, almalinux*.repo)
   * networking, firewall, SELinux, and the system disk / system swap
   * login users below UID 1000 and any non-practice accounts
 
@@ -27,9 +28,12 @@ logger_prefix = "full_reset"
 # The simulator's own tree — must survive the reset.
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# RHEL system repo files kept as-is (managed by subscription-manager).
-_KEEP_REPO_FILES = {'redhat.repo'}
-_KEEP_REPO_PREFIXES = ('rhel-', 'redhat-')
+# Distro system repo files kept as-is: RHEL's subscription-manager repos, plus
+# the stock repo files shipped by Rocky (rocky.repo, rocky-addons.repo, ...)
+# and AlmaLinux (almalinux-baseos.repo, almalinux.repo, ...). Task-created
+# repos use other names (see lab_cleanup.PRACTICE_REPO_FILES) and still win.
+_KEEP_REPO_FILES = {'redhat.repo', 'rocky.repo', 'almalinux.repo'}
+_KEEP_REPO_PREFIXES = ('rhel-', 'redhat-', 'rocky-', 'almalinux-')
 
 # Practice user/group name patterns — must mirror the generators in tasks/.
 # Prefix + 1-2 digit suffix, or a small set of fixed names. Never matches a

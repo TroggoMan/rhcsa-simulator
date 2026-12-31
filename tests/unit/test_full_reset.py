@@ -46,6 +46,19 @@ class TestRepoKeepList:
         found = {fr.os.path.basename(p) for p in fr.list_nondefault_repos()}
         assert found == {'docker-ce.repo', 'epel.repo', 'rhel-baseos.repo'}
 
+    def test_rocky_and_alma_system_repos_are_kept(self, tmp_path, monkeypatch):
+        for f in ('rocky.repo', 'rocky-addons.repo', 'rocky-devel.repo',
+                  'rocky-extras.repo', 'almalinux.repo', 'almalinux-baseos.repo',
+                  'almalinux-appstream.repo', 'rocky10-baseos.repo',
+                  'alma10-crb.repo', 'epel.repo'):
+            (tmp_path / f).write_text('[x]\n')
+        real_listdir = fr.os.listdir
+        monkeypatch.setattr(fr.os, 'listdir',
+                            lambda d: real_listdir(tmp_path) if d == '/etc/yum.repos.d' else real_listdir(d))
+        found = {fr.os.path.basename(p) for p in fr.list_nondefault_repos()}
+        # Task-created repos (rocky10-*, alma10-*) are still removed.
+        assert found == {'rocky10-baseos.repo', 'alma10-crb.repo', 'epel.repo'}
+
 
 class TestSystemSwapGuard:
     def test_system_swap_devices_are_protected(self):
