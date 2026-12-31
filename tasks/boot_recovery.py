@@ -13,6 +13,7 @@ from tasks.base import BaseTask
 from tasks.registry import TaskRegistry
 from core.validator import ValidationCheck, ValidationResult
 from validators.safe_executor import execute_safe
+from utils.helpers import findmnt_verify_ok
 
 
 logger = logging.getLogger(__name__)
@@ -799,7 +800,7 @@ class FixBrokenFstabRecoveryTask(BaseTask):
         # Check 2: findmnt --verify passes (6 points)
         result = execute_safe(['findmnt', '--verify'])
         verify_output = (result.stdout or '') + (result.stderr or '')
-        if result.success:
+        if findmnt_verify_ok(result.returncode, verify_output):
             checks.append(ValidationCheck(
                 name="fstab_verify_clean",
                 passed=True,

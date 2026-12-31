@@ -16,6 +16,7 @@ from validators.system_validators import (
     validate_grub_parameter_value, is_grub_config_updated
 )
 from validators.safe_executor import execute_safe
+from utils.helpers import findmnt_verify_ok
 
 
 logger = logging.getLogger(__name__)
@@ -833,7 +834,7 @@ class ValidateFstabTask(BaseTask):
 
         # Check 2: findmnt --verify passes (2 pts)
         r = execute_safe(['findmnt', '--verify'])
-        if r.returncode == 0:
+        if findmnt_verify_ok(r.returncode, (r.stdout or '') + (r.stderr or '')):
             checks.append(ValidationCheck("fstab_valid", True, 2,
                 message="findmnt --verify reports no errors"))
             score += 2

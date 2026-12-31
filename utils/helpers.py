@@ -1226,3 +1226,24 @@ def populate_dnf_history(target_transactions=12, progress_callback=None):
         logger.info(f"DNF history cycle: {pkg} installed+removed")
 
     return cycles
+
+
+def findmnt_verify_ok(returncode, output):
+    """Decide whether `findmnt --verify` output means "no fstab errors".
+
+    findmnt exits non-zero for warnings as well as errors, but warnings
+    (e.g. several swap entries all using the mount point "none") are
+    harmless and do not stop the box booting. Only a non-zero *error* count
+    in the summary line ("N errors, M warnings detected") fails; when the
+    summary can't be parsed we fall back to the exit status.
+    """
+    import re
+    text = output or ""
+    counts = re.findall(r'(\d+)\s+(?:parse\s+)?errors?\b', text)
+    if counts:
+        return all(int(c) == 0 for c in counts)
+    if re.search(r'\bSuccess\b', text):
+        return True
+    if re.search(r'\bno errors\b', text, re.I):
+        return True
+    return returncode == 0

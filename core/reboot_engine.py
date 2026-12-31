@@ -8,9 +8,11 @@ The killer feature. Simulates exam grading after reboot:
 4. Report which tasks lost points due to non-persistent configs
 """
 
+import re
 import logging
 from core.validator import ValidationEngine, RebootResult, ValidationResult
 from validators.safe_executor import execute_safe
+from utils.helpers import findmnt_verify_ok
 
 
 logger = logging.getLogger(__name__)
@@ -103,13 +105,15 @@ class RebootEngine:
     def _check_fstab(self):
         """Validate fstab using findmnt --verify."""
         result = execute_safe(['findmnt', '--verify', '--tab-file', '/etc/fstab'])
-        if result.success:
-            # findmnt --verify returns 0 if all entries are valid
-            # Check stderr for warnings
-            if result.stderr and 'error' in result.stderr.lower():
-                logger.warning(f"fstab verification warnings: {result.stderr}")
-                return False
+        out = (result.stdout or '') + (result.stderr or '')
+        has_summary = re.search(r'\d+\s+(?:parse\s+)?errors?\b', out)
+        if findmnt_verify_ok(0 if result.success else 1, out) and (
+                has_summary or 'error' not in out.lower()):
+            # Warnings (e.g. repeated "none" for swap) are harmless
             return True
+        if result.success:
+            logger.warning(f"fstab verification errors: {out}")
+            return False
 
         # If findmnt fails, try basic cat check
         result = execute_safe(['cat', '/etc/fstab'])
